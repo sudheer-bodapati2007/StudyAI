@@ -348,6 +348,44 @@ const createDatabase = ({
   };
 
   /**
+   * Finds a student by ID (accepts exact ID, stringified ID, or `"student-NNN"` format
+   * matching numeric IDs, or `{ id }`) and returns an immutable clone.
+   *
+   * @param {...*} args - Student ID or `{ id }` object.
+   * @returns {Object|null} Cloned student object or `null` if not found.
+   */
+  const getStudent = (...args) => {
+    const [firstArg] = args;
+    const { id } =
+      firstArg && typeof firstArg === "object" ? firstArg : { id: firstArg };
+
+    if (id === undefined || id === null || id === "") {
+      return null;
+    }
+
+    const queryStr = String(id).trim();
+    const prefixedMatch = queryStr.match(/^student-(\d+)$/i);
+    const numericQuery = prefixedMatch ? Number(prefixedMatch[1]) : null;
+
+    const found = students.find((student) => {
+      if (student?.id === id || String(student?.id) === queryStr) {
+        return true;
+      }
+      if (numericQuery !== null && Number(student?.id) === numericQuery) {
+        return true;
+      }
+      return false;
+    });
+
+    return found
+      ? {
+          ...found,
+          enrolledSubjects: [...(found?.enrolledSubjects ?? [])],
+        }
+      : null;
+  };
+
+  /**
    * Returns cloned copies of all enrolled students in the database.
    *
    * @returns {Array<Object>} Cloned student objects.
@@ -365,6 +403,7 @@ const createDatabase = ({
     deleteTask,
     getAllTasks,
     getStats,
+    getStudent,
     getStudents,
   };
 };
