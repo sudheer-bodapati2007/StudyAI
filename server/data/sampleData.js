@@ -111,13 +111,36 @@ const getOverdueTasks = (taskList) => {
 };
 
 // ============================================================================
-// Verification & Console Output Tests
+// Immutability Protection & Exports
 // ============================================================================
-console.log("=== Student Summary ===");
-console.log(getStudentSummary(student, tasks));
+// Deep-freeze initial seed data so consumers cannot mutate exported objects.
+const frozenStudent = Object.freeze({
+  ...student,
+  enrolledSubjects: Object.freeze([...student.enrolledSubjects]),
+});
 
-console.log("\n=== Pending Tasks ===");
-console.log(getTasksByStatus(tasks, "pending"));
+const frozenTasks = Object.freeze(
+  tasks.map((task) => Object.freeze({ ...task }))
+);
 
-console.log("\n=== Overdue Tasks ===");
-console.log(getOverdueTasks(tasks));
+// ============================================================================
+// Verification & Console Output Tests (Direct Execution Only)
+// ============================================================================
+if (require.main === module) {
+  console.log("=== Student Summary ===");
+  console.log(getStudentSummary(frozenStudent, frozenTasks));
+
+  console.log("\n=== Pending Tasks ===");
+  console.log(getTasksByStatus(frozenTasks, "pending"));
+
+  console.log("\n=== Overdue Tasks ===");
+  console.log(getOverdueTasks(frozenTasks));
+}
+
+module.exports = {
+  student: frozenStudent,
+  tasks: frozenTasks,
+  getTasksByStatus,
+  getStudentSummary,
+  getOverdueTasks,
+};
